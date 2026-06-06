@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: bronze_customers
+    description: Raw customer records. All columns VARCHAR; no transformations applied.
+    columns:
+      - name: _load_timestamp
+        description: When the row was loaded into bronze.
+      - name: _source_file
+        description: Source file name for lineage tracking.
+      - name: customer_id
+        description: Natural key from source.
+      - name: first_name
+      - name: last_name
+      - name: email
+      - name: city
+      - name: state
+      - name: country
+      - name: birth_date
+        description: Raw string; may be blank or malformed.
+      - name: signup_date
+        description: Raw string; may be blank or malformed.
+
+  - name: bronze_orders
+    description: Raw order records. All columns VARCHAR; no transformations applied.
+    columns:
+      - name: _load_timestamp
+        description: When the row was loaded into bronze.
+      - name: _source_file
+        description: Source file name for lineage tracking.
+      - name: order_id
+        description: Natural key from source.
+      - name: customer_id
+      - name: product_id
+      - name: store_id
+      - name: order_date
+      - name: quantity
+      - name: unit_price
+      - name: discount_pct
+
+  - name: bronze_products
+    description: Raw product records. All columns VARCHAR; no transformations applied.
+    columns:
+      - name: _load_timestamp
+        description: When the row was loaded into bronze.
+      - name: _source_file
+        description: Source file name for lineage tracking.
+      - name: product_id
+        description: Natural key from source.
+      - name: product_name
+      - name: category
+      - name: subcategory
+      - name: brand
+      - name: cost_price
+        description: Raw string; validated as numeric in silver.
+      - name: list_price
+        description: Raw string; validated as numeric in silver.
+
+  - name: bronze_stores
+    description: Raw store records. All columns VARCHAR; no transformations applied.
+    columns:
+      - name: _load_timestamp
+        description: When the row was loaded into bronze.
+      - name: _source_file
+        description: Source file name for lineage tracking.
+      - name: store_id
+        description: Natural key from source.
+      - name: store_name
+      - name: city
+      - name: state
+      - name: country
+      - name: store_type

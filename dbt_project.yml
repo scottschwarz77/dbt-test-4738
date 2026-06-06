@@ -1,0 +1,68 @@
+name: 'retail_dw'
+version: '1.0.0'
+config-version: 2
+
+profile: 'retail_dw'
+
+model-paths: ["models"]
+seed-paths: ["../data/raw"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  retail_dw:
+    +schema: raw
+    customers:
+      +column_types:
+        customer_id: varchar
+        first_name: varchar
+        last_name: varchar
+        email: varchar
+        city: varchar
+        state: varchar
+        country: varchar
+        birth_date: varchar
+        signup_date: varchar
+    orders:
+      +column_types:
+        order_id: varchar
+        customer_id: varchar
+        product_id: varchar
+        store_id: varchar
+        order_date: varchar
+        quantity: varchar
+        unit_price: varchar
+        discount_pct: varchar
+    products:
+      +column_types:
+        product_id: varchar
+        product_name: varchar
+        category: varchar
+        subcategory: varchar
+        brand: varchar
+        cost_price: varchar
+        list_price: varchar
+    stores:
+      +column_types:
+        store_id: varchar
+        store_name: varchar
+        city: varchar
+        state: varchar
+        country: varchar
+        store_type: varchar
+
+models:
+  retail_dw:
+    bronze:
+      +schema: bronze
+      +materialized: table
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

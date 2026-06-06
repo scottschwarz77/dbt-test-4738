@@ -1,0 +1,149 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar date dimension. One row per day, 2022-01-01 through 2024-12-31.
+    columns:
+      - name: date_key
+        description: YYYYMMDD integer (e.g. 20240315). Human-readable and filterable without a join.
+        data_tests:
+          - unique
+          - not_null
+      - name: full_date
+        data_tests:
+          - not_null
+      - name: year
+      - name: quarter
+      - name: quarter_label
+        description: "e.g. 'Q1 2024'"
+      - name: month
+      - name: month_name
+      - name: month_short
+      - name: week_of_year
+      - name: day_of_month
+      - name: day_of_week
+        description: "ISO: 1=Monday … 7=Sunday"
+      - name: day_name
+      - name: day_short
+      - name: is_weekend
+      - name: fiscal_year
+        description: Currently identical to calendar year. Adjust generate_schema_name macro for non-calendar FY.
+      - name: fiscal_quarter
+
+  - name: dim_store
+    description: Store dimension with derived region grouping.
+    columns:
+      - name: store_key
+        description: Integer surrogate key. Stable across rebuilds while the store list doesn't change.
+        data_tests:
+          - unique
+          - not_null
+      - name: store_id
+        description: Natural key retained for traceability.
+        data_tests:
+          - not_null
+      - name: store_name
+        data_tests:
+          - not_null
+      - name: region
+        description: "Derived from state/store_type. Values: Online, Northeast, Southeast, Midwest, West."
+        data_tests:
+          - accepted_values:
+              values: ['Online', 'Northeast', 'Southeast', 'Midwest', 'West']
+
+  - name: dim_product
+    description: Product dimension with price_band classification.
+    columns:
+      - name: product_key
+        description: Integer surrogate key.
+        data_tests:
+          - unique
+          - not_null
+      - name: product_id
+        description: Natural key retained for traceability.
+        data_tests:
+          - not_null
+      - name: product_name
+        data_tests:
+          - not_null
+      - name: category
+        data_tests:
+          - not_null
+      - name: price_band
+        description: "Budget (<$25), Mid ($25–$74), Premium ($75+)"
+        data_tests:
+          - accepted_values:
+              values: ['Budget', 'Mid', 'Premium']
+
+  - name: dim_customer
+    description: Customer dimension with age_band classification and signup cohort.
+    columns:
+      - name: customer_key
+        description: Integer surrogate key.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: Natural key retained for traceability.
+        data_tests:
+          - not_null
+      - name: age_band
+        description: "Age bucket: 18-24, 25-34, 35-44, 45-54, 55-64, 65+"
+      - name: signup_year
+        description: For customer cohort analysis.
+
+  - name: fact_sales
+    description: >
+      Sales fact table. Grain: one row per order. cost_amount is denormalised
+      from dim_product at load time so historical margins are not affected by
+      future cost changes.
+    columns:
+      - name: sales_key
+        description: Integer surrogate key.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: Degenerate dimension — natural key kept on fact for source traceability.
+        data_tests:
+          - unique
+          - not_null
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: product_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_product')
+              field: product_key
+      - name: store_key
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_store')
+              field: store_key
+      - name: quantity
+        data_tests:
+          - not_null
+      - name: gross_amount
+        description: quantity × unit_price
+      - name: discount_amount
+        description: gross_amount × discount_pct
+      - name: net_amount
+        description: gross_amount − discount_amount
+      - name: cost_amount
+        description: quantity × cost_price (snapshotted from dim_product at load time)
+      - name: gross_margin
+        description: net_amount − cost_amount
+      - name: gross_margin_pct
+        description: gross_margin / net_amount

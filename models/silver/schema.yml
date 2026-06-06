@@ -1,0 +1,106 @@
+version: 2
+
+models:
+  - name: silver_stores
+    description: Conformed store records. Deduplicated by store_id; latest load wins.
+    columns:
+      - name: store_id
+        description: Natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: store_name
+        data_tests:
+          - not_null
+      - name: city
+      - name: state
+      - name: country
+      - name: store_type
+      - name: _silver_ts
+        description: Timestamp when this row was written to silver.
+
+  - name: silver_products
+    description: >
+      Conformed product records. Rows with non-numeric cost_price or list_price
+      are rejected. Deduplicated by product_id; latest load wins.
+    columns:
+      - name: product_id
+        description: Natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: product_name
+        data_tests:
+          - not_null
+      - name: category
+        data_tests:
+          - not_null
+      - name: cost_price
+        data_tests:
+          - not_null
+      - name: list_price
+        data_tests:
+          - not_null
+      - name: margin_pct
+        description: (list_price - cost_price) / list_price
+      - name: _silver_ts
+
+  - name: silver_customers
+    description: Conformed customer records. Email normalised to lowercase. Deduplicated by customer_id; latest load wins.
+    columns:
+      - name: customer_id
+        description: Natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: full_name
+        description: Derived from first_name || ' ' || last_name.
+      - name: email
+        description: Normalised to lowercase and trimmed.
+      - name: birth_date
+        description: Parsed from VARCHAR; NULL if unparseable.
+      - name: signup_date
+        description: Parsed from VARCHAR; NULL if unparseable.
+      - name: age_years
+        description: Calculated from birth_date to today.
+      - name: _silver_ts
+
+  - name: silver_orders
+    description: >
+      Conformed order records. Rows with non-numeric quantity/unit_price/discount_pct,
+      null keys, or FKs absent from silver dimensions are rejected.
+      Deduplicated by order_id; latest load wins.
+    columns:
+      - name: order_id
+        description: Natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('silver_customers')
+              field: customer_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('silver_products')
+              field: product_id
+      - name: store_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('silver_stores')
+              field: store_id
+      - name: order_date
+        data_tests:
+          - not_null
+      - name: gross_amount
+        description: quantity × unit_price
+      - name: discount_amount
+        description: gross_amount × discount_pct
+      - name: net_amount
+        description: gross_amount − discount_amount
+      - name: _silver_ts
